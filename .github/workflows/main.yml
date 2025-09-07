@@ -1,0 +1,36 @@
+name: Free RDP with SSH Tunnel
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xfce4 xfce4-goodies tightvncserver openssh-client
+
+      - name: Set up VNC Server
+        run: |
+          mkdir -p ~/.vnc
+          echo "password" | vncpasswd -f > ~/.vnc/passwd
+          chmod 600 ~/.vnc/passwd
+          tightvncserver :1
+          export DISPLAY=:1
+          xfce4-session &
+
+      - name: Create SSH Tunnel with Pinggy
+        run: |
+          ssh -p 443 -R0:localhost:3389 -o StrictHostKeyChecking=no -o ServerAliveInterval=30 RRCw6BuUBt7+tcp@free.pinggy.io &
+          sleep 10
+          curl -s http://localhost:4040/api/tunnels | jq -r '.tunnels[0].public_url' > tunnel_url.txt
+          cat tunnel_url.txt
+
+      - name: Keep Workflow Alive
+        run: |
+          while true; do
+            echo "Running..."
+            sleep 60
+          done
